@@ -61,17 +61,24 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
     const page = engine.scene.getCurrentPage();
     if (page == null || !engine.block.supportsFill(page)) return true;
     const fill = engine.block.getFill(page);
-    if (!engine.block.isValid(fill)) return true;
+    if (fill == null || !engine.block.isValid(fill)) return true;
     const fillType = engine.block.getType(fill);
     return (
       fillType !== '//ly.img.ubq/fill/image' &&
       fillType !== '//ly.img.ubq/fill/video'
     );
   };
+  // Disabled while the replace panel is open.
   const isImageToolDisabled = () =>
-    pageHasNoImage() || ui.isPanelOpen('//ly.img.panel/assetLibrary.replace');
+    pageHasNoImage() ||
+    cesdk.panels.getState('ly.img.panel.replace').status !== 'closed';
   const requiresImageTooltip = () =>
     pageHasNoImage() ? 'photoEditor.dock.requiresImage' : undefined;
+  // A library button is selected while the library shows its entry.
+  const isLibraryShowing = (entry: string) =>
+    cesdk.panels
+      .getState('ly.img.panel.assetLibrary')
+      .payload?.entries?.join() === entry;
 
   // #region Dock Order
   ui.setComponentOrder({ in: 'ly.img.dock' }, [
@@ -86,7 +93,8 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       icon: '@imgly/Crop',
       label: 'ly.img.crop.dock.label',
       entries: [],
-      isSelected: () => ui.isPanelOpen('//ly.img.panel/inspector/crop'),
+      isSelected: () =>
+        cesdk.panels.getState('ly.img.panel.crop').status !== 'closed',
       onClick: () => {
         const page = engine.scene.getCurrentPage();
         if (page == null) return;
@@ -94,9 +102,16 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
         if (engine.editor.getEditMode() === 'Crop') {
           engine.editor.setEditMode('Transform');
         } else {
-          ui.closePanel('*');
+          cesdk.panels.close('*');
           engine.block.select(page);
           engine.editor.setEditMode('Crop');
+          // Open the crop panel in the same click, so the side doesn't start to close first.
+          if (
+            cesdk.features.evaluate('ly.img.crop', { blockId: page }).open ===
+            'auto'
+          ) {
+            cesdk.panels.open('ly.img.panel.crop');
+          }
         }
       }
     },
@@ -108,21 +123,21 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       entries: [],
       isDisabled: isImageToolDisabled,
       tooltip: requiresImageTooltip,
-      isSelected: () => ui.isPanelOpen('//ly.img.panel/inspector/adjustments'),
+      isSelected: () =>
+        cesdk.panels.getState('ly.img.panel.adjustments').status !== 'closed',
       onClick: () => {
-        const panelId = '//ly.img.panel/inspector/adjustments';
-        if (ui.isPanelOpen(panelId)) {
-          ui.closePanel(panelId);
+        const panelId = 'ly.img.panel.adjustments';
+        if (cesdk.panels.getState(panelId).status !== 'closed') {
+          cesdk.panels.close(panelId);
           return;
         }
 
         const page = engine.scene.getCurrentPage();
         if (page == null) return;
 
-        ui.closePanel('*');
         engine.editor.setEditMode('Transform');
         engine.block.select(page);
-        ui.openPanel(panelId, { floating: true });
+        cesdk.panels.open(panelId);
       }
     },
     {
@@ -133,21 +148,21 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       entries: [],
       isDisabled: isImageToolDisabled,
       tooltip: requiresImageTooltip,
-      isSelected: () => ui.isPanelOpen('//ly.img.panel/inspector/filters'),
+      isSelected: () =>
+        cesdk.panels.getState('ly.img.panel.filters').status !== 'closed',
       onClick: () => {
-        const panelId = '//ly.img.panel/inspector/filters';
-        if (ui.isPanelOpen(panelId)) {
-          ui.closePanel(panelId);
+        const panelId = 'ly.img.panel.filters';
+        if (cesdk.panels.getState(panelId).status !== 'closed') {
+          cesdk.panels.close(panelId);
           return;
         }
 
         const page = engine.scene.getCurrentPage();
         if (page == null) return;
 
-        ui.closePanel('*');
         engine.editor.setEditMode('Transform');
         engine.block.select(page);
-        ui.openPanel(panelId, { floating: true });
+        cesdk.panels.open(panelId);
       }
     },
     {
@@ -158,21 +173,21 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       entries: [],
       isDisabled: isImageToolDisabled,
       tooltip: requiresImageTooltip,
-      isSelected: () => ui.isPanelOpen('//ly.img.panel/inspector/effects'),
+      isSelected: () =>
+        cesdk.panels.getState('ly.img.panel.effects').status !== 'closed',
       onClick: () => {
-        const panelId = '//ly.img.panel/inspector/effects';
-        if (ui.isPanelOpen(panelId)) {
-          ui.closePanel(panelId);
+        const panelId = 'ly.img.panel.effects';
+        if (cesdk.panels.getState(panelId).status !== 'closed') {
+          cesdk.panels.close(panelId);
           return;
         }
 
         const page = engine.scene.getCurrentPage();
         if (page == null) return;
 
-        ui.closePanel('*');
         engine.editor.setEditMode('Transform');
         engine.block.select(page);
-        ui.openPanel(panelId, { floating: true });
+        cesdk.panels.open(panelId);
       }
     },
 
@@ -193,25 +208,14 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       icon: '@imgly/Text',
       label: 'libraries.ly.img.text.label',
       isSelected: () => {
-        return ui.isPanelOpen('//ly.img.panel/assetLibrary', {
-          payload: {
-            entries: ['ly.img.text'],
-            title: 'libraries.ly.img.text.label'
-          }
-        });
+        return isLibraryShowing('ly.img.text');
       },
       onClick: () => {
-        const isOpen = ui.isPanelOpen('//ly.img.panel/assetLibrary', {
-          payload: {
-            entries: ['ly.img.text'],
-            title: 'libraries.ly.img.text.label'
-          }
-        });
+        const isOpen = isLibraryShowing('ly.img.text');
         if (isOpen) {
-          cesdk.ui.closePanel('//ly.img.panel/assetLibrary');
+          cesdk.panels.close('ly.img.panel.assetLibrary');
         } else {
-          cesdk.ui.closePanel('*');
-          cesdk.ui.openPanel('//ly.img.panel/assetLibrary', {
+          cesdk.panels.open('ly.img.panel.assetLibrary', {
             payload: {
               entries: ['ly.img.text'],
               title: 'libraries.ly.img.text.label'
@@ -226,25 +230,14 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       icon: '@imgly/Shapes',
       label: 'libraries.ly.img.vector.shape.label',
       isSelected: () => {
-        return ui.isPanelOpen('//ly.img.panel/assetLibrary', {
-          payload: {
-            entries: ['ly.img.vector.shape'],
-            title: 'libraries.ly.img.vector.shape.label'
-          }
-        });
+        return isLibraryShowing('ly.img.vector.shape');
       },
       onClick: () => {
-        const isOpen = ui.isPanelOpen('//ly.img.panel/assetLibrary', {
-          payload: {
-            entries: ['ly.img.vector.shape'],
-            title: 'libraries.ly.img.vector.shape.label'
-          }
-        });
+        const isOpen = isLibraryShowing('ly.img.vector.shape');
         if (isOpen) {
-          cesdk.ui.closePanel('//ly.img.panel/assetLibrary');
+          cesdk.panels.close('ly.img.panel.assetLibrary');
         } else {
-          cesdk.ui.closePanel('*');
-          cesdk.ui.openPanel('//ly.img.panel/assetLibrary', {
+          cesdk.panels.open('ly.img.panel.assetLibrary', {
             payload: {
               entries: ['ly.img.vector.shape'],
               title: 'libraries.ly.img.vector.shape.label'
@@ -259,25 +252,14 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       icon: '@imgly/Sticker',
       label: 'libraries.ly.img.sticker.label',
       isSelected: () => {
-        return ui.isPanelOpen('//ly.img.panel/assetLibrary', {
-          payload: {
-            entries: ['ly.img.sticker'],
-            title: 'libraries.ly.img.sticker.label'
-          }
-        });
+        return isLibraryShowing('ly.img.sticker');
       },
       onClick: () => {
-        const isOpen = ui.isPanelOpen('//ly.img.panel/assetLibrary', {
-          payload: {
-            entries: ['ly.img.sticker'],
-            title: 'libraries.ly.img.sticker.label'
-          }
-        });
+        const isOpen = isLibraryShowing('ly.img.sticker');
         if (isOpen) {
-          cesdk.ui.closePanel('//ly.img.panel/assetLibrary');
+          cesdk.panels.close('ly.img.panel.assetLibrary');
         } else {
-          cesdk.ui.closePanel('*');
-          cesdk.ui.openPanel('//ly.img.panel/assetLibrary', {
+          cesdk.panels.open('ly.img.panel.assetLibrary', {
             payload: {
               entries: ['ly.img.sticker'],
               title: 'libraries.ly.img.sticker.label'
