@@ -64,6 +64,9 @@ export function setupSettings(engine: CreativeEngine): void {
   // This prevents accidental crop mode when editing overlays
   engine.editor.setSetting('doubleClickToCropEnabled', false);
 
+  // Keep a double-click on a vector path from editing its points
+  engine.editor.setSetting('doubleClickToEditVectorEnabled', false);
+
   // Selection mode for double-click:
   // - 'Direct': Select the exact element clicked
   // - 'Hierarchical': Traverse up/down the hierarchy on each click
