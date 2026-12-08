@@ -34,6 +34,7 @@ export function setupFeatures(cesdk: CreativeEditorSDK): void {
       when: { narrow: noPageSelected }
     },
     'ly.img.combine': { enabled: true },
+    'ly.img.convertToShape': { enabled: true },
     'ly.img.crop': { enabled: true },
     // 'ly.img.cutout': { enabled: true },
     'ly.img.delete': { enabled: true },
@@ -94,6 +95,7 @@ export function setupFeatures(cesdk: CreativeEditorSDK): void {
         fontSizeUnit: { enabled: false }
       }
     },
+    // 'ly.img.panels': { enabled: true },
     // 'ly.img.placeholder': { enabled: true },
     // 'ly.img.playbackSpeed': { enabled: true },
     'ly.img.position': { enabled: true },
@@ -121,6 +123,7 @@ export function setupFeatures(cesdk: CreativeEditorSDK): void {
     // 'ly.img.transform': { enabled: true },
     // 'ly.img.transitions': { enabled: true },
     // 'ly.img.trim': { enabled: true },
+    // 'ly.img.variables': { enabled: true },
     // 'ly.img.vectorEdit': { enabled: true },
     // 'ly.img.video.caption': { enabled: true },
     // 'ly.img.video.timeline': { enabled: true },
