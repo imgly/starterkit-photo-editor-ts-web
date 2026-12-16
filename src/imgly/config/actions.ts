@@ -89,10 +89,8 @@ export function setupActions(cesdk: CreativeEditorSDK): void {
   // Export the edited photo as PNG, JPEG, or other formats
   // This overrides the default export action to use browser download
   cesdk.actions.register('exportDesign', async (exportOptions) => {
-    // Export with specified options (mimeType, targetWidth, targetHeight, etc.)
     const { blobs, options } = await cesdk.utils.export(exportOptions);
 
-    // Trigger browser download
     await cesdk.utils.downloadFile(blobs[0], options.mimeType);
   });
   // #endregion
